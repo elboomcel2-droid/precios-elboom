@@ -157,7 +157,7 @@ const SUCURSALES = [
   { id: 2, nombre: 'Tizoc',        abr: 'Tiz', zona: 1 },               // Morelos
   { id: 3, nombre: 'Acapulco',     abr: 'Aca', zona: 2 },               // Guerrero
   { id: 4, nombre: 'Chilpancingo', abr: 'Chi', zona: 2 },               // Guerrero
-  { id: 8, nombre: 'Papanoa',      abr: 'Pap', zona: 1, factor: 1.20 }, // Morelos + 20%
+  { id: 9, nombre: 'Papanoa',      abr: 'Pap', zona: 1, factor: 1.20 }, // almacén id 9 (código 08) · Morelos + 20%
 ];
 function zonaDeSucursal(id) { return (SUCURSALES.find(s => s.id === id) || {}).zona || 1; }
 function precioDeSucursal(a, id) {
@@ -319,13 +319,13 @@ async function actualizar() {
     if (!resp.ok) throw new Error('El servidor respondió ' + resp.status);
     const data = await resp.json();
     const rows = data.rows || [];
-    // fila = [codigo, descripcion, precio_morelos, precio_guerrero, e1, e2, e3, e4, e8]
+    // fila = [codigo, descripcion, precio_morelos, precio_guerrero, e1, e2, e3, e4, e9]
     articulos = rows.map(r => ({
       codigo: String(r[0]).trim(),
       desc: String(r[1] || '').trim(),
       precioMor: num(r[2]),
       precioGro: num(r[3]),
-      ex: { 1: num(r[4]), 2: num(r[5]), 3: num(r[6]), 4: num(r[7]), 8: num(r[8]) },
+      ex: { 1: num(r[4]), 2: num(r[5]), 3: num(r[6]), 4: num(r[7]), 9: num(r[8]) },
     }));
     fechaDatos = data.fecha || '';
     fechaDescarga = Date.now();
