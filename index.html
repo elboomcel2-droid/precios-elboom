@@ -37,7 +37,7 @@
   .count { font-size: 11.5px; color: var(--muted); white-space: nowrap; text-align: right; line-height: 1.35; }
 
   .suc-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
-  .sucursales { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
+  .sucursales { display: grid; grid-template-columns: repeat(auto-fit, minmax(86px, 1fr)); gap: 6px; margin-bottom: 12px; }
   .suc {
     background: var(--surface); border: 1px solid var(--line); color: var(--muted);
     border-radius: 10px; padding: 9px 4px; font-size: 12.5px; font-weight: 600;
@@ -153,13 +153,18 @@ const UBIC_URL  = 'ubicaciones.json';   // ubicaciones provisionales (desde Exce
 /* ------------------------------- */
 
 const SUCURSALES = [
-  { id: 1, nombre: 'Alpuyeca',     abr: 'Alp', zona: 1 },  // Morelos
-  { id: 2, nombre: 'Tizoc',        abr: 'Tiz', zona: 1 },  // Morelos
-  { id: 3, nombre: 'Acapulco',     abr: 'Aca', zona: 2 },  // Guerrero
-  { id: 4, nombre: 'Chilpancingo', abr: 'Chi', zona: 2 },  // Guerrero
+  { id: 1, nombre: 'Alpuyeca',     abr: 'Alp', zona: 1 },               // Morelos
+  { id: 2, nombre: 'Tizoc',        abr: 'Tiz', zona: 1 },               // Morelos
+  { id: 3, nombre: 'Acapulco',     abr: 'Aca', zona: 2 },               // Guerrero
+  { id: 4, nombre: 'Chilpancingo', abr: 'Chi', zona: 2 },               // Guerrero
+  { id: 8, nombre: 'Papanoa',      abr: 'Pap', zona: 1, factor: 1.20 }, // Morelos + 20%
 ];
 function zonaDeSucursal(id) { return (SUCURSALES.find(s => s.id === id) || {}).zona || 1; }
-function precioDeSucursal(a, id) { return zonaDeSucursal(id) === 2 ? a.precioGro : a.precioMor; }
+function precioDeSucursal(a, id) {
+  const s = SUCURSALES.find(x => x.id === id) || {};
+  const base = (s.zona === 2) ? a.precioGro : a.precioMor;   // precio base de su región
+  return s.factor ? Math.round(base * s.factor * 100) / 100 : base;
+}
 
 const $ = (id) => document.getElementById(id);
 const results = $('results'), countEl = $('count'), qEl = $('q');
@@ -314,13 +319,13 @@ async function actualizar() {
     if (!resp.ok) throw new Error('El servidor respondió ' + resp.status);
     const data = await resp.json();
     const rows = data.rows || [];
-    // fila = [codigo, descripcion, precio_morelos, precio_guerrero, e1, e2, e3, e4]
+    // fila = [codigo, descripcion, precio_morelos, precio_guerrero, e1, e2, e3, e4, e8]
     articulos = rows.map(r => ({
       codigo: String(r[0]).trim(),
       desc: String(r[1] || '').trim(),
       precioMor: num(r[2]),
       precioGro: num(r[3]),
-      ex: { 1: num(r[4]), 2: num(r[5]), 3: num(r[6]), 4: num(r[7]) },
+      ex: { 1: num(r[4]), 2: num(r[5]), 3: num(r[6]), 4: num(r[7]), 8: num(r[8]) },
     }));
     fechaDatos = data.fecha || '';
     fechaDescarga = Date.now();

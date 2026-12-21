@@ -25,18 +25,18 @@ import requests
 # --- Base de datos (usa de preferencia un usuario de SOLO LECTURA) ---
 DB_HOST = "104.192.4.18"
 DB_USER = "sistemas"
-DB_PASS = "Sis26teb"                 
-DB_NAME = "tractopartes"       
+DB_PASS = "Sis26teb"                 # <-- cámbiala; y mejor un usuario solo-lectura
+DB_NAME = "NOMBRE_DE_TU_BASE"        # <-- PON AQUÍ el nombre real de tu base
 
 # --- GitHub (dónde se publica el archivo que baja la app) ---
-GITHUB_TOKEN  = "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"         # token fino con permiso Contents: Read and write
-GITHUB_REPO   = "elboomcel2-droid/precios-elboom" # usuario/repositorio
+GITHUB_TOKEN  = "PON_AQUI_TU_TOKEN"         # token fino con permiso Contents: Read and write
+GITHUB_REPO   = "TU_USUARIO/precios-elboom" # usuario/repositorio
 GITHUB_PATH   = "datos.json"                # nombre del archivo dentro del repo
 GITHUB_BRANCH = "main"
 
 # --- Mapa de sucursal -> id de inv_almacen ---
 # Confirma que coincidan con tu tabla inv_almacen (3=Acapulco ya confirmado).
-SUCURSALES = {1: "Alpuyeca", 2: "Tizoc", 3: "Acapulco", 4: "Chilpancingo"}
+SUCURSALES = {1: "Alpuyeca", 2: "Tizoc", 3: "Acapulco", 4: "Chilpancingo", 8: "Papanoa"}
 # =========================================================
 
 CONSULTA = """
@@ -48,7 +48,8 @@ SELECT
     COALESCE(ex.e1, 0) AS e1,
     COALESCE(ex.e2, 0) AS e2,
     COALESCE(ex.e3, 0) AS e3,
-    COALESCE(ex.e4, 0) AS e4
+    COALESCE(ex.e4, 0) AS e4,
+    COALESCE(ex.e8, 0) AS e8
 FROM inv_articulo a
 INNER JOIN inv_articulo_parametro p
     ON a.id = p.inv_articulo_id AND p.descontinuado <> 1
@@ -67,7 +68,8 @@ LEFT JOIN (
            SUM(CASE WHEN inv_almacen_id = 1 THEN cantidad_existencia END) AS e1,
            SUM(CASE WHEN inv_almacen_id = 2 THEN cantidad_existencia END) AS e2,
            SUM(CASE WHEN inv_almacen_id = 3 THEN cantidad_existencia END) AS e3,
-           SUM(CASE WHEN inv_almacen_id = 4 THEN cantidad_existencia END) AS e4
+           SUM(CASE WHEN inv_almacen_id = 4 THEN cantidad_existencia END) AS e4,
+           SUM(CASE WHEN inv_almacen_id = 8 THEN cantidad_existencia END) AS e8
     FROM inv_existencia
     GROUP BY inv_articulo_id
 ) ex ON ex.inv_articulo_id = a.id
@@ -94,7 +96,8 @@ def consultar_datos():
     log(f"Se obtuvieron {len(filas)} artículos.")
 
     # Compacto: cada fila =
-    #   [codigo, descripcion, precio_morelos, precio_guerrero, e1, e2, e3, e4]
+    #   [codigo, descripcion, precio_morelos, precio_guerrero, e1, e2, e3, e4, e8]
+    #   Papanoa (almacén 8) no trae precio propio: la app calcula Morelos + 20%.
     rows = []
     for f in filas:
         codigo = "" if f[0] is None else str(f[0]).strip()
@@ -107,13 +110,14 @@ def consultar_datos():
         e2 = float(f[5]) if f[5] is not None else 0.0
         e3 = float(f[6]) if f[6] is not None else 0.0
         e4 = float(f[7]) if f[7] is not None else 0.0
-        rows.append([codigo, desc, precio_mor, precio_gro, e1, e2, e3, e4])
+        e8 = float(f[8]) if f[8] is not None else 0.0
+        rows.append([codigo, desc, precio_mor, precio_gro, e1, e2, e3, e4, e8])
 
     return {
         "fecha": datetime.datetime.now().isoformat(timespec="minutes"),
         "sucursales": {str(k): v for k, v in SUCURSALES.items()},
-        # zona de cada sucursal: 1 = Morelos, 2 = Guerrero
-        "zonas": {"1": 1, "2": 1, "3": 2, "4": 2},
+        # zona de cada sucursal: 1 = Morelos, 2 = Guerrero (Papanoa usa Morelos +20%)
+        "zonas": {"1": 1, "2": 1, "3": 2, "4": 2, "8": 1},
         "rows": rows,
     }
 
@@ -168,4 +172,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
