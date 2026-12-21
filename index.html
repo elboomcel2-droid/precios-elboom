@@ -160,7 +160,18 @@ const SUCURSALES = [
   { id: 9, nombre: 'Papanoa',      abr: 'Pap', zona: 1, factor: 1.20 }, // almacén id 9 (código 08) · Morelos + 20%
 ];
 function zonaDeSucursal(id) { return (SUCURSALES.find(s => s.id === id) || {}).zona || 1; }
+
+// Artículos con precio ÚNICO (el de Morelos) en TODAS las sucursales:
+// no se les aplica zona Guerrero ni el +20% de Papanoa.
+const CODIGOS_PRECIO_UNICO = ['1005504'];   // códigos exactos
+const LINEAS_PRECIO_UNICO  = ['ACP'];       // por prefijo de código (toda la línea ACP)
+function precioUnico(codigo) {
+  const c = String(codigo).toUpperCase();
+  return CODIGOS_PRECIO_UNICO.includes(c) || LINEAS_PRECIO_UNICO.some(p => c.startsWith(p));
+}
+
 function precioDeSucursal(a, id) {
+  if (precioUnico(a.codigo)) return a.precioMor;   // mismo precio (Morelos) en todas las tiendas
   const s = SUCURSALES.find(x => x.id === id) || {};
   const base = (s.zona === 2) ? a.precioGro : a.precioMor;   // precio base de su región
   return s.factor ? Math.round(base * s.factor * 100) / 100 : base;
