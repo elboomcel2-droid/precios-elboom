@@ -65,7 +65,23 @@
   .card .meta { margin-top: 5px; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
   .card .meta .code { color: var(--gold-dim); font-weight: 600; }
   .exist { display: inline-flex; align-items: center; gap: 4px; background: var(--surface-2); border-radius: 6px; padding: 2px 8px; font-weight: 700; }
-  .ubic { display: inline-flex; align-items: center; gap: 3px; background: var(--surface-2); color: var(--gold); border-radius: 6px; padding: 2px 8px; font-weight: 700; }
+  .ubic { display: inline-flex; align-items: center; gap: 3px; background: var(--surface-2); color: var(--gold); border-radius: 6px; padding: 2px 8px; font-weight: 700; cursor: pointer; }
+  .ubic .mas { background: var(--gold); color: #171205; border-radius: 4px; padding: 0 5px; margin-left: 3px; font-size: 11px; }
+  /* Ventana emergente de ubicaciones */
+  .umodal { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: flex-end; justify-content: center; z-index: 20; }
+  .umodal.show { display: flex; }
+  .umodal-box { background: var(--surface); border: 1px solid var(--line); border-radius: 16px 16px 0 0; width: 100%; max-width: 480px; padding: 18px 18px calc(env(safe-area-inset-bottom) + 20px); max-height: 80vh; overflow-y: auto; position: relative; }
+  .umodal-x { position: absolute; top: 8px; right: 12px; background: none; border: none; color: var(--muted); font-size: 28px; line-height: 1; cursor: pointer; padding: 4px; }
+  .umodal-sku { font-size: 18px; font-weight: 800; color: var(--gold); padding-right: 32px; word-break: break-all; }
+  .umodal-desc { font-size: 14px; color: var(--text); margin: 4px 0 16px; }
+  .ublk { margin-bottom: 14px; }
+  .ublk-suc { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin-bottom: 6px; }
+  .ublk.activa .ublk-suc { color: var(--gold); }
+  .uchips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .uchip { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 13px; font-size: 16px; font-weight: 700; }
+  .ublk.activa .uchip { border-color: var(--gold); color: var(--gold); }
+  .umodal-vacio { color: var(--muted); font-size: 14px; }
+  @media (min-width: 520px) { .umodal { align-items: center; } .umodal-box { border-radius: 16px; } }
   .exist.hay { color: var(--ok); }
   .exist.no { color: var(--muted); }
   .otras { margin-top: 6px; font-size: 11.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 12px; }
@@ -137,6 +153,13 @@
 
 <div class="toast" id="toast"></div>
 
+<div class="umodal" id="umodal">
+  <div class="umodal-box">
+    <button class="umodal-x" id="umodalX" aria-label="Cerrar">&times;</button>
+    <div id="umodalBody"></div>
+  </div>
+</div>
+
 <script>
 /* ============================================================
    Consulta de precios · El Boom Tractopartes
@@ -185,7 +208,7 @@ const statusEl = $('status');
 const INTERVALO_MS = 5 * 60 * 1000;   // auto-actualiza cada 5 minutos
 
 let articulos = [];
-let ubicaciones = {};      // mapa codigo -> ubicación (provisional, desde Excel)
+let ubicaciones = {};      // { sucId: { codigo: [ubicaciones...] } } por sucursal
 let sucursalSel = 1;
 let fechaDatos = '';       // cuándo generó los datos la PC
 let fechaDescarga = 0;     // cuándo los bajó este teléfono
@@ -220,6 +243,31 @@ async function leer(clave) {
 const fmtMoneda = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', minimumFractionDigits: 2 });
 function fmtExist(n) { if (n === null || n === undefined) return '—'; return (n % 1 === 0) ? String(n) : n.toFixed(2); }
 function nombreSuc(id) { return (SUCURSALES.find(s => s.id === id) || {}).nombre || '—'; }
+// Ubicaciones de un código en una sucursal (arreglo, puede estar vacío).
+function ubicacionesDe(codigo, sucId) {
+  const m = ubicaciones[String(sucId)];
+  return (m && m[codigo]) ? m[codigo] : [];
+}
+
+/* ---------- Ventana emergente de ubicaciones ---------- */
+function abrirUbic(codigo) {
+  const art = articulos.find(x => x.codigo === codigo);
+  let html = `<div class="umodal-sku">${esc(codigo)}</div>`;
+  if (art && art.desc) html += `<div class="umodal-desc">${esc(art.desc)}</div>`;
+  // La sucursal seleccionada primero, luego las demás que tengan ubicación.
+  const orden = [sucursalSel, ...SUCURSALES.map(s => s.id).filter(id => id !== sucursalSel)];
+  let bloques = '';
+  for (const id of orden) {
+    const locs = ubicacionesDe(codigo, id);
+    if (!locs.length) continue;
+    const chips = locs.map(l => `<span class="uchip">${esc(l)}</span>`).join('');
+    const activa = id === sucursalSel ? ' activa' : '';
+    bloques += `<div class="ublk${activa}"><div class="ublk-suc">${esc(nombreSuc(id))}</div><div class="uchips">${chips}</div></div>`;
+  }
+  document.getElementById('umodalBody').innerHTML = html + (bloques || '<div class="umodal-vacio">Sin ubicaciones registradas.</div>');
+  document.getElementById('umodal').classList.add('show');
+}
+function cerrarUbic() { document.getElementById('umodal').classList.remove('show'); }
 function num(v) { const n = Number(v); return isNaN(n) ? 0 : n; }
 function fechaLegible(iso) {
   if (!iso) return '';
@@ -271,9 +319,13 @@ function render(lista) {
     const hay = val !== null && val > 0;
     const otras = '<div class="otras">' + SUCURSALES.filter(s => s.id !== sucursalSel)
       .map(s => `${s.abr}: <b>${fmtExist(a.ex[s.id])}</b>`).join(' · ') + '</div>';
-    // La ubicación es SOLO de Alpuyeca; se muestra únicamente en esa sucursal.
-    const u = ubicaciones[a.codigo];
-    const ubicHtml = (sucursalSel === 1 && u) ? `<span class="ubic">📍 ${esc(u)}</span>` : '';
+    // Ubicación(es) de la sucursal seleccionada. Si hay varias, muestra "+N" y abre ventana al tocar.
+    const locs = ubicacionesDe(a.codigo, sucursalSel);
+    let ubicHtml = '';
+    if (locs.length) {
+      const mas = locs.length > 1 ? ` <span class="mas">+${locs.length - 1}</span>` : '';
+      ubicHtml = `<span class="ubic" data-cod="${esc(a.codigo)}">📍 ${esc(locs[0])}${mas}</span>`;
+    }
     html += `
       <div class="card">
         <div class="info">
@@ -306,6 +358,15 @@ qEl.addEventListener('input', () => {
   timer = setTimeout(() => render(buscar(qEl.value)), 200);
 });
 $('clear').addEventListener('click', () => { qEl.value = ''; $('clear').style.display = 'none'; qEl.focus(); render([]); });
+
+/* ---------- Toque en la ubicación -> ventana emergente ---------- */
+results.addEventListener('click', (e) => {
+  const el = e.target.closest('.ubic[data-cod]');
+  if (el) abrirUbic(el.dataset.cod);
+});
+document.getElementById('umodalX').addEventListener('click', cerrarUbic);
+document.getElementById('umodal').addEventListener('click', (e) => { if (e.target.id === 'umodal') cerrarUbic(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarUbic(); });
 
 /* ---------- Actualización automática (sin botón) ---------- */
 function setStatus(texto, clase) {
@@ -350,8 +411,8 @@ async function actualizar() {
       const ru = await fetch(u, { cache: 'no-store' });
       if (ru.ok) {
         const du = await ru.json();
-        ubicaciones = du.u || du || {};
-        await guardar('ubicaciones', ubicaciones);
+        ubicaciones = du.u || {};
+        await guardar('ubicaciones2', ubicaciones);
       }
     } catch (e) { /* sin ubicaciones: la app sigue igual */ }
 
@@ -400,7 +461,7 @@ function toast(msg) {
       articulos = d.articulos; fechaDatos = d.fechaDatos || ''; fechaDescarga = d.fechaDescarga || 0;
       actualizarConteo();
     }
-    const u = await leer('ubicaciones');
+    const u = await leer('ubicaciones2');
     if (u) ubicaciones = u;
   } catch (e) { /* primera vez */ }
   render([]);
