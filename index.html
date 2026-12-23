@@ -206,7 +206,7 @@ const SUCURSALES = [
   { id: 4, nombre: 'Chilpancingo', abr: 'Chi', zona: 2 },               // Guerrero
   { id: 9, nombre: 'Papanoa',      abr: 'Pap', zona: 1, factor: 1.18 }, // almacén id 9 (código 08) · Morelos + 18%
 ];
-function zonaDeSucursal(id) { return (SUCURSALES.find(s => s.id === id) || {}).zona || 1; }
+/*function zonaDeSucursal(id) { return (SUCURSALES.find(s => s.id === id) || {}).zona || 1; }
 
 // Artículos con precio ÚNICO (el de Morelos) en TODAS las sucursales:
 // no se les aplica zona Guerrero ni el +20% de Papanoa.
@@ -218,7 +218,7 @@ function precioUnico(codigo) {
   if (EXCEPCIONES_PRECIO_UNICO.includes(c)) return false;
   return CODIGOS_PRECIO_UNICO.includes(c) || LINEAS_PRECIO_UNICO.some(p => c.startsWith(p));
 }
-
+*/
 function precioDeSucursal(a, id) {
   if (precioUnico(a.codigo)) return a.precioMor;   // mismo precio (Morelos) en todas las tiendas
   const s = SUCURSALES.find(x => x.id === id) || {};
