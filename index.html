@@ -209,15 +209,14 @@ const SUCURSALES = [
 function zonaDeSucursal(id) { return (SUCURSALES.find(s => s.id === id) || {}).zona || 1; }
 
 // Artículos con precio ÚNICO (el de Morelos) en TODAS las sucursales:
-// no se les aplica zona Guerrero ni el +20% de Papanoa.
+// no se les aplica zona Guerrero ni el +18% de Papanoa.
 const CODIGOS_PRECIO_UNICO = ['1005504'];            // códigos exactos
 const LINEAS_PRECIO_UNICO  = ['ACP'];                // por prefijo de código (toda la línea ACP)
-const EXCEPCIONES_PRECIO_UNICO = ['ACP3030DAB-BULK']; // estos SÍ llevan precio por zona y +20%
+const EXCEPCIONES_PRECIO_UNICO = ['ACP3030DAB-BULK']; // estos SÍ llevan precio por zona y +18%
 function precioUnico(codigo) {
   const c = String(codigo).toUpperCase();
   if (EXCEPCIONES_PRECIO_UNICO.includes(c)) return false;
   return CODIGOS_PRECIO_UNICO.includes(c) || LINEAS_PRECIO_UNICO.some(p => c.startsWith(p));
-  
 }
 
 function precioDeSucursal(a, id) {

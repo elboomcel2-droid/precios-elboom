@@ -97,7 +97,7 @@ def consultar_datos():
 
     # Compacto: cada fila =
     #   [codigo, descripcion, precio_morelos, precio_guerrero, e1, e2, e3, e4, e9]
-    #   Papanoa (almacén id 9, código 08) no trae precio propio: la app calcula Morelos + 20%.
+    #   Papanoa (almacén id 9, código 08) no trae precio propio: la app calcula Morelos + 18%.
     rows = []
     for f in filas:
         codigo = "" if f[0] is None else str(f[0]).strip()
@@ -116,7 +116,7 @@ def consultar_datos():
     return {
         "fecha": datetime.datetime.now().isoformat(timespec="minutes"),
         "sucursales": {str(k): v for k, v in SUCURSALES.items()},
-        # zona de cada sucursal: 1 = Morelos, 2 = Guerrero (Papanoa usa Morelos +20%)
+        # zona de cada sucursal: 1 = Morelos, 2 = Guerrero (Papanoa usa Morelos +18%)
         "zonas": {"1": 1, "2": 1, "3": 2, "4": 2, "9": 1},
         "rows": rows,
     }
